@@ -1,0 +1,31 @@
+# Feature Atlas structural runtime: macOS arm64, GIL-enabled CPython 3.14.
+# Exactly the distributions in lib/graph_backend.py::_PINS, not the full Graphify CLI.
+# From the repository root with a clean target venv active:
+#   python -I -B -m pip --require-virtualenv install --index-url https://pypi.org/simple \
+#     --no-deps --require-hashes --only-binary=:all: -r feature-atlas/requirements-macos-arm64.lock
+#
+# One published PyPI wheel per pin. Graphify's wheel provenance is on the release page:
+#   https://pypi.org/project/graphifyy/0.9.127/
+# The other nine wheel hashes also match uv.lock at the Graphify publishing commit:
+#   https://github.com/Graphify-Labs/graphify/blob/0d369afe6710eb9dd22366fcca1ee28024083235/uv.lock
+
+# graphifyy-0.9.127-py3-none-any.whl
+graphifyy==0.9.127 --hash=sha256:47db9ff91dabcca9b119019629b6e8644b425a405af3e2a6b73a8d00fba30ef1
+# networkx-3.7-py3-none-any.whl
+networkx==3.7 --hash=sha256:e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0
+# tree_sitter-0.25.2-cp314-cp314-macosx_11_0_arm64.whl
+tree-sitter==0.25.2 --hash=sha256:bda059af9d621918efb813b22fb06b3fe00c3e94079c6143fcb2c565eb44cb87
+# tree_sitter_python-0.25.0-cp310-abi3-macosx_11_0_arm64.whl
+tree-sitter-python==0.25.0 --hash=sha256:480c21dbd995b7fe44813e741d71fed10ba695e7caab627fb034e3828469d762
+# tree_sitter_javascript-0.25.0-cp310-abi3-macosx_11_0_arm64.whl
+tree-sitter-javascript==0.25.0 --hash=sha256:8264a996b8845cfce06965152a013b5d9cbb7d199bc3503e12b5682e62bb1de1
+# tree_sitter_typescript-0.23.2-cp39-abi3-macosx_11_0_arm64.whl
+tree-sitter-typescript==0.23.2 --hash=sha256:c7cc1b0ff5d91bac863b0e38b1578d5505e718156c9db577c8baea2557f66de8
+# tree_sitter_go-0.25.0-cp310-abi3-macosx_11_0_arm64.whl
+tree-sitter-go==0.25.0 --hash=sha256:503b81a2b4c31e302869a1de3a352ad0912ccab3df9ac9950197b0a9ceeabd8f
+# tree_sitter_rust-0.24.2-cp39-abi3-macosx_11_0_arm64.whl
+tree-sitter-rust==0.24.2 --hash=sha256:01a46622735498493f29f3e628a90de95c96a07bfbeb88996243eb986b1cee36
+# tree_sitter_kotlin-1.1.0-cp39-abi3-macosx_11_0_arm64.whl
+tree-sitter-kotlin==1.1.0 --hash=sha256:910b41a580dae00d319e555075f3886a41386d1067931b14c7de504eeae3ae2a
+# tree_sitter_swift-0.7.4-cp38-abi3-macosx_11_0_arm64.whl
+tree-sitter-swift==0.7.4 --hash=sha256:62ce592607fa532687a2d4656a90db2f04cbc197e34077038bca2e47073b6db7

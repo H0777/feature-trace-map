@@ -1,0 +1,10 @@
+#!/bin/sh
+# Run the bundled interpreter without inheriting the project's PYTHONPATH.
+set -eu
+self=$0
+while [ -L "$self" ]; do
+  dst=$(readlink "$self")
+  case "$dst" in /*) self=$dst ;; *) self=$(dirname "$self")/$dst ;; esac
+done
+base=$(CDPATH= cd -P "$(dirname "$self")/.." && pwd)
+exec "$base/venv/bin/python" -I -B "$base/lib/atlas.py" "$@"

@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.living-map.lock
+.living-map-*
+.DS_Store
+.env
+.env.*
+record.json
+/feature-atlas/venv/

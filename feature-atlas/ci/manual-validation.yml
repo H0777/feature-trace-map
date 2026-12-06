@@ -1,0 +1,35 @@
+# Optional template: copying to .github/workflows requires an owner decision.
+# Runs only against this repository's synthetic fixtures; no application checkout.
+name: Feature Atlas manual validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-tests:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+          architecture: arm64
+      - name: Confirm the supported host and interpreter
+        run: |
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          python -c 'import platform, sys; assert platform.machine() == "arm64" and sys.version_info[:2] == (3, 14)'
+      - name: Install the pinned local analyzer
+        run: |
+          python -m venv feature-atlas/venv
+          feature-atlas/venv/bin/python -Im pip --isolated install --index-url https://pypi.org/simple --only-binary=:all: --no-deps --require-hashes -r feature-atlas/requirements-macos-arm64.lock
+      - name: Test unchanged original map and optional Atlas
+        run: |
+          python -IB scripts/test_map.py
+          feature-atlas/venv/bin/python -IB -m unittest discover -s feature-atlas/lib -p 'test_*.py'
+      - name: Check synthetic example
+        run: |
+          feature-atlas/bin/feature-atlas trace --root examples/booking --feature confirm-booking --scope src
