@@ -1,84 +1,107 @@
-# Living Feature Map
+# Feature Trace Map
 
-[العربية](README.ar.md) · [Map demo](examples/demo.py) · [Feature Atlas setup](feature-atlas/README.md)
+[العربية](README.ar.md) · [Booking example](examples/booking/) · [Logo files](docs/brand/)
 
-Keep product decisions in the project that owns them. Living Feature Map stores feature records, their links and their revision history in one Markdown file. Feature Atlas is an optional tool for checking where a recorded feature appears in the source code.
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/brand/trace-f-cover-compact.svg">
+  <img src="docs/brand/trace-f-cover.svg" alt="Feature Trace Map: the Trace F mark next to the source call from confirm_booking() to send_notice().">
+</picture>
 
-| Question | Tool |
-| --- | --- |
-| What did we decide? When did the reminder become linked to booking? | `living-feature-map`: read the project map and its history. |
-| Which function calls the notice sender? What could a change to that file affect? | `feature-atlas`: run `trace` or `impact` on selected source files. |
+**If `src/notices.py` changes, what should you review?** The booking example gives three different reasons a feature might show up:
 
-A product link describes a decision. A code link describes a relationship found in the selected files. Neither is a test of the running application.
+- **Start with `notice-delivery`.** Its [product record](examples/booking/FEATURES.md) names the changed file.
+- **Check `confirm-booking` next.** Its [`confirm_booking()` function](examples/booking/src/booking.py#L3-L4) calls `send_notice()` in that file.
+- **Keep `reminder-plan` separate.** It links to booking only in the product map. It's still a plan, not another implemented caller.
 
-## Try the map
+## Try the map first
 
-From the repository root, with Python 3.9 or newer:
+**Living Feature Map** keeps product decisions, links between features and their revision history in one Markdown file. Add **Feature Atlas** only when you want to follow those records into code. To try the map alone, run this from the repository root with Python 3.9 or newer. It needs no extra packages.
 
 ```sh
 python3 examples/demo.py
-python3 scripts/test_map.py
 ```
 
-The demo creates a temporary project, links a planned reminder to booking and notifications, and prints the map. It does not edit your project or need extra packages.
+Look for `visit-reminder` under both `@BOOKING` and `@NOTICES` in `incoming`: either link leads back to the planned reminder. The demo prints the map, diagram and history from a temporary project without changing your checkout. [Use a map in your own project](#keep-a-map-in-your-project), or run the map's own tests with `python3 scripts/test_map.py`.
 
-## CLI reference
+## Trace a feature into code, or start from a file
 
-From this repository, save the path to `map.py` before switching to the **root of the project whose map you want to use**:
+**Feature Atlas** is optional. [Set it up](feature-atlas/README.md#set-up-a-trusted-tool-checkout) on an Apple Silicon Mac with standard, GIL-enabled CPython 3.14 (not `3.14t`). Then run these commands from this repository's root:
+
+```sh
+ATLAS=./feature-atlas/bin/feature-atlas
+DEMO=examples/booking
+
+"$ATLAS" trace --root "$DEMO" --feature confirm-booking --scope src \
+  --bindings feature-atlas-symbols.json
+"$ATLAS" impact --root "$DEMO" --file src/notices.py --scope src
+```
+
+`--scope src` limits code analysis to the example's `src` directory. Atlas reads those files without running them.
+
+- `trace` follows `confirm-booking` from its map record into `src/booking.py`. The [binding](examples/booking/feature-atlas-symbols.json) picks out `confirm_booking()` on line 3. Without it, the record tells you which file to open, not which function implements the feature.
+- `impact` starts at the changed file. In the [four fields from this query](docs/booking-impact.json), `direct_features` names notice delivery, `one_hop_features` picks up the booking caller, and `product_dependents` lists the planned reminder. `acceptance_proven` is `false`: the [example sender](examples/booking/src/notices.py) returns `True` without delivering anything.
+
+### Read an offline report
+
+`trace` and `impact` print JSON to standard output (`stdout`) by default. Add `--format html` to print a script-free HTML page instead. For the **file impact** above, in the same shell:
+
+```sh
+"$ATLAS" impact --root "$DEMO" --file src/notices.py --scope src --format html
+```
+
+Append `> impact.html` only if you intend to create or overwrite that file. The preview below shows the **feature trace** instead: add `--format html` to the `trace` command above to see it.
+
+![Feature Atlas trace for confirm-booking, showing src/booking.py, its link to notice-delivery and the incoming reminder-plan link](docs/report-preview.png)
+
+### Other review tasks
+
+- **Review a branch:** `impact --diff BASE..HEAD` compares two local commits and looks up changed paths in the **current** graph. Use the Git root and a selected source scope that matches `HEAD`; deleted files have no historical call graph here.
+- **Bring test results to a review:** `--test-results` imports a matching report. Atlas doesn't run or certify those tests, even if a row says `passed`.
+- **Explore code without a map:** `index` can index a selected scope on its own. Without `--scope`, `search` and `trace` consult only the product map.
+
+Choose only source files or directories you're authorized to inspect. A missing edge doesn't rule out impact. Changing a source file rebuilds the whole selected scope. Atlas is unverified on Intel Macs, Linux and Windows; the [manual CI template](feature-atlas/ci/manual-validation.yml) is inactive. The [Atlas guide](feature-atlas/README.md) covers parser limits, exact-symbol lookups and Mermaid diagrams.
+
+## Keep a map in your project
+
+From the root of this tool repository, save the path to the map CLI:
 
 ```sh
 MAP_TOOL="$(pwd -P)/scripts/map.py"
 ```
 
-Choose one project ID and one Markdown path. The following example uses `demo` and `docs/feature-map.md`. Run it in the target project, not the tool checkout. For a new map, create its parent directory first. `read` does not create a file.
+In the same shell, switch to the **root of the project that owns the map**. Choose one project ID and one Markdown path. For example, with `demo` and `docs/feature-map.md`:
 
 ```sh
 python3 "$MAP_TOOL" read --project demo --map docs/feature-map.md
 ```
 
-Only the designated writer should run `init` or `apply`. For an **absent** map, initialize with `--expect missing`. For an existing Markdown file, use the exact `token` from `read` instead. Initialization preserves existing prose and baseline diagrams.
+`read` doesn't create a file. On an initialized map, `check` validates the map and reports its revision, feature records and reverse links (`incoming`).
+
+<details>
+<summary>Designated writer only: initialize a map and record a decision</summary>
+
+Create the parent directory first if needed. Review the `read` result and set `TOKEN` to its exact `token`, not its revision number. With this CLI, use `TOKEN=missing` **only if `read` says the file is missing**. Initializing an existing Markdown file with its current token preserves its prose and baseline diagrams.
 
 ```sh
-python3 "$MAP_TOOL" init --project demo --map docs/feature-map.md --expect missing
+python3 "$MAP_TOOL" init --project demo --map docs/feature-map.md --expect "$TOKEN"
+python3 "$MAP_TOOL" read --project demo --map docs/feature-map.md
 ```
 
-Save the following complete record as `record.json` outside the tracked files. `@project` is appropriate here because release notes apply to the whole project. For a feature-specific link use an existing feature ID or baseline anchor instead.
+Set `TOKEN` to the token from that new read. This example records planned release notes for the whole project (`@project`). For a feature-specific decision, link to an existing feature ID or baseline anchor instead.
 
-```json
+```sh
+python3 "$MAP_TOOL" apply --project demo --map docs/feature-map.md --expect "$TOKEN" <<'JSON'
 {"id":"release-notes","title":"Project release notes","links":["@project"],"status":"planned"}
-```
-
-Read the map again. Set `TOKEN` to the exact `token` it returns, then apply the record and verify the result:
-
-```sh
-python3 "$MAP_TOOL" read --project demo --map docs/feature-map.md
-python3 "$MAP_TOOL" apply --project demo --map docs/feature-map.md --expect "$TOKEN" < record.json
+JSON
 python3 "$MAP_TOOL" check --project demo --map docs/feature-map.md
 ```
 
-`apply` replaces the entire record for an ID. Keep links you still want; an identical record adds no revision. `status: source` also requires a relative `source` path to a real file. It records inspected source, not acceptance of the feature. Don't put secrets or personal data in a record: earlier values stay in the history.
+`apply` replaces the whole record for its ID. Keep links you still want; an identical record adds no revision. A `source` record requires a relative `source` path to a real file. That records what you inspected, not acceptance. Keep secrets and personal data out: earlier values stay in the history.
 
-## Optional: trace a feature into code
+</details>
 
-After [setting up Feature Atlas](feature-atlas/README.md) on an Apple Silicon Mac with standard CPython 3.14, run these commands from the tool repository root:
+Atlas uses the same Markdown format but **different write tokens**. Its `init`, `apply` and `sync` require `--writer-approved --expect TOKEN` with a fresh token from Atlas `read` for that checkout, project and map. Don't pass the native map token or `missing`, even for a new map.
 
-```sh
-feature-atlas/bin/feature-atlas trace --root examples/booking --feature confirm-booking --scope src
-feature-atlas/bin/feature-atlas impact --root examples/booking --file src/notices.py --scope src
-```
+Commit the map alongside the change it describes. Use one writer and reread on conflicts. A lock coordinates writers on one filesystem, not copies on different machines. If copies diverge, keep both and reconcile the records. Don't remove another writer's lock or edit the generated history.
 
-In the [booking example](examples/booking/), `confirm_booking()` calls `send_notice()`. For `src/notices.py`, `impact` lists `notice-delivery` because its record names the file, `confirm-booking` because of the call, and `reminder-plan` only because it is linked to booking in the map. The reminder stays planned; neither command tests notification delivery. You do not need Atlas to use the original map.
-
-The optional Atlas also accepts a committed Git `impact --diff BASE..HEAD` on a clean selected source scope, an explicit [symbol binding](examples/booking/feature-atlas-symbols.json), and an imported test report kept separate from structural evidence. `trace` and `impact` can print an offline HTML report with `--format html`. See the [Atlas guide](feature-atlas/README.md) for exact inputs and safety limits. File-level incremental extraction and Linux/Windows support are **not** claimed; the [manual CI template](feature-atlas/ci/manual-validation.yml) is not active.
-
-### Offline report preview
-
-![Feature Atlas report for the synthetic booking example](docs/report-preview.png)
-
-The report is a local, script-free view of the selected map, code relationships and optional test claims. This image uses the synthetic booking example; the report never proves that a feature passed acceptance.
-
-## Working with a team
-
-Commit the map alongside the change it describes. Use a single writer for the project and re-read before editing. Locks coordinate writers on one filesystem, not independent copies on different machines. If copies diverge, keep both, compare their records and reapply the intended change to the current map. Never remove another writer's lock or edit the generated history to force a check to pass.
-
-The tools do not watch files, push changes, deploy applications or coordinate offline copies. The repository contains synthetic examples and has no separate open-source license.
+The tools don't watch files, push changes or deploy applications. The examples are synthetic. This repository has no separate open-source license.
