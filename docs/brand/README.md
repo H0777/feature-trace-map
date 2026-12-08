@@ -1,5 +1,7 @@
 # Trace F artwork
 
+[Download the complete logo kit (ZIP) · تحميل حزمة الشعار كاملة](Feature-Trace-Map-Logo-Kit.zip?raw=true)
+
 The project mark is a route drawn into the letter **F**. Its circular endpoint stays open. The English and Arabic covers use the same mark and show the call in the [booking fixture](../../examples/booking/); the diagram is not a runtime test.
 
 - [Original symbol](trace-f.svg) — a single path, including its transparent opening.
