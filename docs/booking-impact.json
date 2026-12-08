@@ -1,0 +1,12 @@
+{
+  "direct_features": [
+    "notice-delivery"
+  ],
+  "one_hop_features": [
+    "confirm-booking"
+  ],
+  "product_dependents": [
+    "reminder-plan"
+  ],
+  "acceptance_proven": false
+}
